@@ -45,12 +45,16 @@ export function useRoom({ roomCode, playerId, playerName, onMessage }: UseRoomOp
       return
     }
 
+    // Capture the non-null client before creating callbacks/cleanup closures.
+    // TypeScript does not preserve the imported variable's narrowing inside them.
+    const client = supabase
+
     let active = true
     setStatus('connecting')
     setPlayers([])
     setError(null)
 
-    const channel = supabase.channel(`cyber-jokenpo:${roomCode}`, {
+    const channel = client.channel(`cyber-jokenpo:${roomCode}`, {
       config: {
         broadcast: { self: false, ack: true },
         presence: { key: playerId },
@@ -94,7 +98,7 @@ export function useRoom({ roomCode, playerId, playerName, onMessage }: UseRoomOp
     return () => {
       active = false
       channelRef.current = null
-      void supabase.removeChannel(channel)
+      void client.removeChannel(channel)
     }
   }, [roomCode, playerId, playerName])
 
